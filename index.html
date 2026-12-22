@@ -149,6 +149,11 @@
     color: var(--muted);
     white-space: nowrap;
   }
+  /* Header brand block — 1.2x scale (footer brand keeps base size) */
+  .site-header .brand { gap: 14.4px; }
+  .site-header .brand-mark { width: 36px; height: 30px; }
+  .site-header .brand-name { font-size: 18px; }
+  .site-header .brand-sub { margin-top: 6px; font-size: 10.8px; }
   .nav { display: flex; align-items: center; gap: clamp(22px, 2.8vw, 42px); }
   .nav a {
     position: relative;
@@ -867,6 +872,8 @@
     .brand-node { display: none; }
     .brand-name { font-size: 14px; letter-spacing: .2em; }
     .brand-sub { font-size: 8.5px; letter-spacing: .14em; }
+    .site-header .brand-name { font-size: 16.8px; letter-spacing: .2em; }
+    .site-header .brand-sub { font-size: 10.2px; letter-spacing: .14em; }
     .hero { padding-top: 28px; }
     .hero-eyebrow { font-size: 9.5px; letter-spacing: .1em; gap: 8px; white-space: nowrap; margin-bottom: 18px; }
     .hero h1 { font-size: clamp(38px, 11.6vw, 46px); letter-spacing: -0.045em; }
