@@ -1726,5 +1726,76 @@
   }
 })();
 </script>
+<!-- 🧰 내 도구 박스 (wonil-toolbox.js) — Supabase Auth 로 로그인한 관리자·직원에게만 표시
+     · wonilspace.com 은 지금까지 로그인이 없는 정적 사이트라, 같은 Supabase 프로젝트의 이메일 로그인을
+       붙여 "로그인한 활성 계정"일 때만 도구 박스를 켠다. (비밀번호 하드코딩 없음 · anon 키는 공개용)
+     · 주소 끝에 #admin 을 붙여 들어오면 작은 로그인 창이 뜬다. 공개 방문자는 아무것도 보지 못한다. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="assets/wonil-toolbox.js"></script>
+<script>
+(function () {
+  if (!window.WonilToolbox) return;
+  WonilToolbox.configure({ site: 'wonilspace', label: '원일 공간' });
+  var SB_URL = 'https://xittyrsqdfuafomavxry.supabase.co';
+  var SB_KEY = 'sb_publishable_5JKQheP0CQKsGYiBt6-juw_EeZQtatG';
+  var sb = (window.supabase && typeof window.supabase.createClient === 'function') ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+
+  function syncSpaceToolbox(session) {
+    if (!sb || !session || !session.user) { WonilToolbox.setAllowed(false); return; }
+    sb.from('wonilpro_profiles').select('email,role,status').eq('user_id', session.user.id).maybeSingle()
+      .then(function (res) {
+        var p = res && res.data;
+        var email = (p && p.email) || (session.user && session.user.email) || '';
+        WonilToolbox.setAllowedForEmail(p && p.status === 'active' ? email : '');
+      }).catch(function () { WonilToolbox.setAllowed(false); });
+  }
+
+  function openSpaceAdminLogin() {
+    if (document.getElementById('wsaLogin')) return;
+    var box = document.createElement('div');
+    box.id = 'wsaLogin';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.style.cssText = 'position:fixed;inset:0;z-index:21000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Pretendard,-apple-system,BlinkMacSystemFont,sans-serif;';
+    box.innerHTML = '<form style="width:100%;max-width:360px;background:#111827;color:#F8FAFC;border:1px solid #334155;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;">' +
+      '<strong style="font-size:15px;">원일 공간 · 직원 로그인</strong>' +
+      '<input id="wsaEmail" type="text" autocomplete="username" placeholder="아이디 또는 이메일" style="padding:11px 12px;border-radius:10px;border:1px solid #475569;background:#0F172A;color:#F8FAFC;font-size:14px;" />' +
+      '<input id="wsaPw" type="password" autocomplete="current-password" placeholder="비밀번호" style="padding:11px 12px;border-radius:10px;border:1px solid #475569;background:#0F172A;color:#F8FAFC;font-size:14px;" />' +
+      '<div id="wsaMsg" style="font-size:12px;color:#FCA5A5;min-height:16px;"></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+      '<button type="button" id="wsaClose" style="padding:8px 12px;border-radius:8px;border:1px solid #475569;background:#1E293B;color:#F8FAFC;font-weight:700;cursor:pointer;">닫기</button>' +
+      '<button type="submit" style="padding:8px 12px;border-radius:8px;border:0;background:#0D9488;color:#fff;font-weight:800;cursor:pointer;">로그인</button></div></form>';
+    document.body.appendChild(box);
+    var close = function () { box.remove(); if (location.hash === '#admin') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } };
+    box.querySelector('#wsaClose').addEventListener('click', close);
+    box.addEventListener('click', function (ev) { if (ev.target === box) close(); });
+    box.querySelector('form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var id = (box.querySelector('#wsaEmail').value || '').trim();
+      var pw = box.querySelector('#wsaPw').value || '';
+      var msg = box.querySelector('#wsaMsg');
+      if (!id || !pw) { msg.textContent = '아이디와 비밀번호를 입력해 주세요.'; return; }
+      var email = id.indexOf('@') >= 0 ? id : id + '@wonilpro.com';
+      msg.textContent = '확인 중...';
+      sb.auth.signInWithPassword({ email: email, password: pw }).then(function (res) {
+        if (res && res.error) { msg.textContent = '아이디 또는 비밀번호가 맞지 않습니다.'; return; }
+        close();
+      }).catch(function () { msg.textContent = '로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.'; });
+    });
+    var em = box.querySelector('#wsaEmail');
+    if (em) setTimeout(function () { em.focus(); }, 60);
+  }
+
+  if (sb && sb.auth) {
+    sb.auth.getSession().then(function (res) { syncSpaceToolbox(res && res.data && res.data.session); }).catch(function () { WonilToolbox.setAllowed(false); });
+    sb.auth.onAuthStateChange(function (event, session) { if (event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') return; syncSpaceToolbox(session); });
+    if (location.hash === '#admin') openSpaceAdminLogin();
+    window.addEventListener('hashchange', function () { if (location.hash === '#admin') openSpaceAdminLogin(); });
+  } else {
+    WonilToolbox.setAllowed(false);
+  }
+})();
+</script>
+
 </body>
 </html>
